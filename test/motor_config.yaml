@@ -1,0 +1,70 @@
+display:
+  position_danger_threshold: 150
+  position_warning_threshold: 90
+  refresh_rate: 30
+  torque_danger_threshold: 7
+  torque_warning_threshold: 4
+  velocity_danger_threshold: 30
+  velocity_warning_threshold: 15
+motors:
+- master_id: 17
+  slave_id: 1
+  type: DM10010L
+- master_id: 18
+  slave_id: 2
+  type: DM10010L
+- master_id: 19
+  slave_id: 3
+  type: DM4340_48V
+- master_id: 20
+  slave_id: 4
+  type: DM4340_48V
+- master_id: 21
+  slave_id: 5
+  type: DM4310_48V
+- master_id: 22
+  slave_id: 6
+  type: DM4310_48V
+- master_id: 23
+  slave_id: 7
+  type: DM4310_48V
+position_limits:
+  motor_1:
+    position_limit_max: 69.31999969482422
+    position_limit_min: -58.130001068115234
+    position_range: 127.44999694824219
+    recorded_time: '2025-09-08 20:39:05'
+  motor_2:
+    position_limit_max: 147.85000610351562
+    position_limit_min: 105.88999938964844
+    position_range: 41.96000671386719
+    recorded_time: '2025-09-08 20:39:05'
+  motor_3:
+    position_limit_max: 134.91000366210938
+    position_limit_min: 71.91999816894531
+    position_range: 62.99000549316406
+    recorded_time: '2025-09-08 20:39:05'
+  motor_4:
+    position_limit_max: -100.06999969482422
+    position_limit_min: -216.30999755859375
+    position_range: 116.23999786376953
+    recorded_time: '2025-09-08 20:39:05'
+  motor_5:
+    position_limit_max: -50.2599983215332
+    position_limit_min: -173.5800018310547
+    position_range: 123.32000732421875
+    recorded_time: '2025-09-08 20:39:05'
+  motor_6:
+    position_limit_max: 197.7899932861328
+    position_limit_min: 117.75
+    position_range: 80.03999328613281
+    recorded_time: '2025-09-08 20:39:05'
+  motor_7:
+    position_limit_max: 119.0199966430664
+    position_limit_min: -18.309999465942383
+    position_range: 137.3300018310547
+    recorded_time: '2025-09-08 20:39:05'
+serial:
+  baudrate: 921600
+  port: COM5
+  timeout: 0.5

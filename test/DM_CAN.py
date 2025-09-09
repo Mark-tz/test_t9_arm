@@ -18,6 +18,8 @@ class Motor:
         self.state_q = float(0)
         self.state_dq = float(0)
         self.state_tau = float(0)
+        self.temperature_mos = float(0)
+        self.temperature_rotor = float(0)
         self.SlaveID = SlaveID
         self.MasterID = MasterID
         self.MotorType = MotorType
@@ -25,10 +27,12 @@ class Motor:
         self.NowControlMode = Control_Type.MIT
         self.temp_param_dict = {}
 
-    def recv_data(self, q: float, dq: float, tau: float):
+    def recv_data(self, q: float, dq: float, tau: float, t_mos: float, t_rotor: float):
         self.state_q = q
         self.state_dq = dq
         self.state_tau = tau
+        self.temperature_mos = t_mos
+        self.temperature_rotor = t_rotor
 
     def getPosition(self):
         """
@@ -50,6 +54,13 @@ class Motor:
         :return: the torque of the motor 电机力矩
         """
         return self.state_tau
+    
+    def getTemperature(self):
+        """
+        get the temperature of the motor 获取电机温度
+        :return: the temperature of the motor 电机温度
+        """
+        return self.temperature_mos, self.temperature_rotor
 
     def getParam(self, RID):
         """
@@ -258,34 +269,27 @@ class MotorControl:
 
     def __process_packet(self, data, CANID, CMD):
         if CMD == 0x11:
-            if CANID != 0x00:
-                if CANID in self.motors_map:
-                    q_uint = np.uint16((np.uint16(data[1]) << 8) | data[2])
-                    dq_uint = np.uint16((np.uint16(data[3]) << 4) | (data[4] >> 4))
-                    tau_uint = np.uint16(((data[4] & 0xf) << 8) | data[5])
-                    MotorType_recv = self.motors_map[CANID].MotorType
-                    Q_MAX = self.Limit_Param[MotorType_recv][0]
-                    DQ_MAX = self.Limit_Param[MotorType_recv][1]
-                    TAU_MAX = self.Limit_Param[MotorType_recv][2]
-                    recv_q = uint_to_float(q_uint, -Q_MAX, Q_MAX, 16)
-                    recv_dq = uint_to_float(dq_uint, -DQ_MAX, DQ_MAX, 12)
-                    recv_tau = uint_to_float(tau_uint, -TAU_MAX, TAU_MAX, 12)
-                    self.motors_map[CANID].recv_data(recv_q, recv_dq, recv_tau)
-            else:
-                MasterID=data[0] & 0x0f
-                if MasterID in self.motors_map:
-                    q_uint = np.uint16((np.uint16(data[1]) << 8) | data[2])
-                    dq_uint = np.uint16((np.uint16(data[3]) << 4) | (data[4] >> 4))
-                    tau_uint = np.uint16(((data[4] & 0xf) << 8) | data[5])
-                    MotorType_recv = self.motors_map[MasterID].MotorType
-                    Q_MAX = self.Limit_Param[MotorType_recv][0]
-                    DQ_MAX = self.Limit_Param[MotorType_recv][1]
-                    TAU_MAX = self.Limit_Param[MotorType_recv][2]
-                    recv_q = uint_to_float(q_uint, -Q_MAX, Q_MAX, 16)
-                    recv_dq = uint_to_float(dq_uint, -DQ_MAX, DQ_MAX, 12)
-                    recv_tau = uint_to_float(tau_uint, -TAU_MAX, TAU_MAX, 12)
-                    self.motors_map[MasterID].recv_data(recv_q, recv_dq, recv_tau)
+            MOTOR_INDEX = None
+            if CANID != 0x00 and CANID in self.motors_map:
+                MOTOR_INDEX = CANID
+            elif CANID == 0x00 and (data[0] & 0x0f) in self.motors_map:
+                MOTOR_INDEX = data[0] & 0x0f
+            if MOTOR_INDEX is None:
+                return
 
+            q_uint = np.uint16((np.uint16(data[1]) << 8) | data[2])
+            dq_uint = np.uint16((np.uint16(data[3]) << 4) | (data[4] >> 4))
+            tau_uint = np.uint16(((data[4] & 0xf) << 8) | data[5])
+            t_mos = np.uint16(data[6])
+            t_rotor = np.uint16(data[7])
+            MotorType_recv = self.motors_map[MOTOR_INDEX].MotorType
+            Q_MAX = self.Limit_Param[MotorType_recv][0]
+            DQ_MAX = self.Limit_Param[MotorType_recv][1]
+            TAU_MAX = self.Limit_Param[MotorType_recv][2]
+            recv_q = uint_to_float(q_uint, -Q_MAX, Q_MAX, 16)
+            recv_dq = uint_to_float(dq_uint, -DQ_MAX, DQ_MAX, 12)
+            recv_tau = uint_to_float(tau_uint, -TAU_MAX, TAU_MAX, 12)
+            self.motors_map[MOTOR_INDEX].recv_data(recv_q, recv_dq, recv_tau, t_mos, t_rotor)
 
     def __process_set_param_packet(self, data, CANID, CMD):
         if CMD == 0x11 and (data[2] == 0x33 or data[2] == 0x55):
